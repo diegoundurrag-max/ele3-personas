@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ELE3 Personas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#0E2841;--azul:#1C75BC;--gris:#F3F5F8;--borde:#DDE3EA;--txt:#1A1F29;--mut:#6B7483;--ok:#1E8E4A;--warn:#C98A00;--err:#C0392B}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:15px}
+a{color:var(--azul)}
+button,input,select,textarea{font:inherit}
+.btn{background:var(--azul);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid var(--borde)}
+.btn.danger{background:var(--err)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.big{width:100%;padding:18px;font-size:18px;border-radius:12px}
+input,select,textarea{width:100%;border:1px solid var(--borde);border-radius:8px;padding:9px 10px;background:#fff}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px;font-weight:500}
+.card{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:16px;margin-bottom:14px}
+.card.gris{background:var(--gris);border-color:transparent}
+h1{font-size:20px;margin:0 0 14px;color:var(--navy)}
+h2{font-size:16px;margin:16px 0 8px;color:var(--navy)}
+.top{background:var(--navy);color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.top .logo{font-weight:700;letter-spacing:.5px}
+.top .logo span{color:#8CC4F0}
+.top small{opacity:.8}
+.layout{display:flex;min-height:calc(100vh - 48px)}
+nav.side{width:220px;background:var(--gris);padding:14px 10px;flex-shrink:0}
+nav.side a{display:block;padding:9px 12px;border-radius:8px;color:var(--navy);text-decoration:none;font-weight:500;margin-bottom:2px}
+nav.side a.on{background:var(--navy);color:#fff}
+main{flex:1;padding:18px;max-width:1200px;width:100%}
+nav.bottom{display:none}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.kpi{background:var(--gris);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:26px;color:var(--navy)}
+.kpi span{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--borde);text-align:left;white-space:nowrap}
+th{background:var(--gris);color:var(--navy);font-weight:600;position:sticky;top:0}
+.tbl{overflow:auto;max-height:70vh;border:1px solid var(--borde);border-radius:10px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.tag.ok{background:#E3F4E9;color:var(--ok)}.tag.warn{background:#FFF3D6;color:var(--warn)}.tag.err{background:#FBE4E1;color:var(--err)}.tag.mut{background:var(--gris);color:var(--mut)}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.row>*{flex:1;min-width:140px}
+.row .auto{flex:0 0 auto}
+.mut{color:var(--mut);font-size:13px}
+.right{text-align:right}
+.center{text-align:center}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;z-index:50;font-size:14px;max-width:90vw}
+.modal{position:fixed;inset:0;background:rgba(14,40,65,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal .card{width:100%;max-width:560px;max-height:92vh;overflow:auto;margin:0}
+.clock{font-size:44px;font-weight:700;color:var(--navy);text-align:center;letter-spacing:1px}
+.login{max-width:400px;margin:40px auto;padding:0 16px}
+.cell-edit{cursor:pointer}
+.cell-edit:hover{background:#EAF3FB}
+.mini{font-size:11px;color:var(--mut)}
+@media (max-width:860px){
+ nav.side{display:none}
+ main{padding:14px;padding-bottom:84px}
+ nav.bottom{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borde);z-index:5;overflow-x:auto}
+ nav.bottom a{flex:1;min-width:64px;text-align:center;padding:10px 4px;font-size:11px;color:var(--mut);text-decoration:none;font-weight:600}
+ nav.bottom a.on{color:var(--azul)}
+ .g4,.g3{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUPABASE_URL='https://nzfpvlcfluswuzdzcwcx.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56ZnB2bGNmbHVzd3V6ZHpjd2N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Nzk5NjAsImV4cCI6MjExMTM1NTk2MH0.H4JFCFoEIiE9dbJEomjyO-PldMZP6AgfMM1YU5CPE2I';
+const DOMINIO='personas.ele3.cl';
+const TZ='America/Santiago';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+// ---------- estado ----------
+const S={session:null,perfil:null,trab:null,ccs:[],par:{},trabs:[]};
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clp=n=>'$'+Math.round(n||0).toLocaleString('es-CL');
+const h2=n=>(Math.round(n*100)/100).toLocaleString('es-CL',{minimumFractionDigits:0,maximumFractionDigits:2});
+let toastT;function toast(m,ms=2600){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),ms)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card">${html}</div>`;m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.body.appendChild(m);return m}
+
+// ---------- RUT ----------
+function rutLimpio(r){return String(r||'').replace(/[^0-9kK]/g,'').toUpperCase()}
+function rutValido(r){r=rutLimpio(r);if(r.length<2)return false;const cuerpo=r.slice(0,-1),dv=r.slice(-1);if(!/^\d+$/.test(cuerpo))return false;let s=0,m=2;for(let i=cuerpo.length-1;i>=0;i--){s+=parseInt(cuerpo[i])*m;m=m===7?2:m+1}const res=11-(s%11);const dvc=res===11?'0':res===10?'K':String(res);return dvc===dv}
+function rutFmt(r){r=rutLimpio(r);if(!r)return'';const c=r.slice(0,-1),d=r.slice(-1);return c.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+d}
+const rutEmail=r=>rutLimpio(r).toLowerCase()+'@'+DOMINIO;
+
+// ---------- fechas (Santiago) ----------
+const fmtD=new Intl.DateTimeFormat('es-CL',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const fmtT=new Intl.DateTimeFormat('es-CL',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false});
+function ymd(d){const p=fmtD.formatToParts(new Date(d));const g=t=>p.find(x=>x.type===t).value;return `${g('year')}-${g('month')}-${g('day')}`}
+function hm(d){return fmtT.format(new Date(d))}
+function hoyYmd(){return ymd(new Date())}
+function periodoActual(){return hoyYmd().slice(0,7)}
+function diasDelMes(p){const [y,m]=p.split('-').map(Number);return new Date(y,m,0).getDate()}
+function dow(y){const [a,m,d]=y.split('-').map(Number);return new Date(Date.UTC(a,m-1,d)).getUTCDay()} // 0 dom
+function jornadaDia(y){const w=dow(y);if(w===0||w===6)return 0;return w===5?+S.par.horas_vie:+S.par.horas_lun_jue}
+function offs(y){const p=new Intl.DateTimeFormat('en-US',{timeZone:TZ,timeZoneName:'longOffset'}).formatToParts(new Date(y+'T12:00:00Z'));const v=(p.find(x=>x.type==='timeZoneName')||{}).value||'GMT-03:00';return v.replace('GMT','')||'-03:00'}
+function isoL(y,hms){return new Date(`${y}T${hms}${offs(y)}`).toISOString()}
+const DIAS=['D','L','M','M','J','V','S'];
+
+// ---------- cálculo de horas por día ----------
+// marcas: array ordenado por ts de un trabajador y un día
+function calcDia(marcas,y){
+  let trabajado=0,colacion=0,ent=null,ini=null,abierto=false;
+  for(const m of marcas){const t=new Date(m.ts).getTime();
+    if(m.tipo==='entrada'){ent=t;abierto=true}
+    else if(m.tipo==='salida'&&ent!=null){trabajado+=t-ent;ent=null;abierto=false}
+    else if(m.tipo==='inicio_colacion'){ini=t}
+    else if(m.tipo==='fin_colacion'&&ini!=null){colacion+=t-ini;ini=null}}
+  let h=trabajado/36e5;
+  if(colacion>0)h-=colacion/36e5;else if(h>5)h-=(+S.par.colacion_min_default||0)/60;
+  h=Math.max(0,h);const r=+S.par.redondeo_horas||0;if(r>0)h=Math.round(h/r)*r;
+  const j=jornadaDia(y);
+  return {horas:h,jornada:j,extra:Math.max(0,h-j),noTrab:marcas.length?Math.max(0,j-h):j,abierto,conEntrada:marcas.some(m=>m.tipo==='entrada')};
+}
+const AUS={licencia_medica:['L','Licencia médica'],vacaciones:['V','Vacaciones'],permiso_con_goce:['P','Permiso con goce'],permiso_sin_goce:['S','Permiso sin goce'],inasistencia:['F','Inasistencia'],accidente:['A','Accidente']};
+
+// ---------- datos base ----------
+async function cargarBase(){
+  const [c,p]=await Promise.all([sb.from('centros_costo').select('*').order('codigo'),sb.from('parametros').select('*')]);
+  S.ccs=c.data||[];S.par={};(p.data||[]).forEach(x=>S.par[x.clave]=x.valor);
+}
+async function cargarTrabs(){const {data}=await sb.from('trabajadores').select('*, centros_costo(codigo,nombre)').order('apellido_paterno');S.trabs=data||[];return S.trabs}
+const ccNombre=id=>{const c=S.ccs.find(x=>x.id===id);return c?`${c.codigo} · ${c.nombre}`:'—'}
+const nombreT=t=>`${t.apellido_paterno} ${t.apellido_materno||''} ${t.nombres}`.replace(/\s+/g,' ').trim();
+async function fn(body){const {data:{session}}=await sb.auth.getSession();const r=await fetch(`${SUPABASE_URL}/functions/v1/usuarios`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+(session?.access_token||SUPABASE_KEY)},body:JSON.stringify(body)});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||'Error');return j}
+
+// ---------- rutas ----------
+const RUTAS={
+  marcar:{t:'Marcar',roles:['trabajador','jefe_obra','admin']},
+  historial:{t:'Mi historial',roles:['trabajador','jefe_obra','admin']},
+  dashboard:{t:'Hoy',roles:['admin','jefe_obra']},
+  asistencia:{t:'Asistencia mensual',roles:['admin','jefe_obra']},
+  ausencias:{t:'Ausencias',roles:['admin','jefe_obra']},
+  trabajadores:{t:'Trabajadores',roles:['admin']},
+  novedades:{t:'Novedades del mes',roles:['admin']},
+  exportar:{t:'Exportar a contabilidad',roles:['admin']},
+  centros:{t:'Centros de costo',roles:['admin']},
+  usuarios:{t:'Usuarios y accesos',roles:['admin']},
+};
+function rutaActual(){const r=location.hash.replace('#','');if(RUTAS[r]&&RUTAS[r].roles.includes(S.perfil.rol))return r;return S.perfil.rol==='trabajador'?'marcar':'dashboard'}
+window.addEventListener('hashchange',()=>{if(S.perfil)render()});
+
+// ---------- shell ----------
+function shell(inner){
+  const r=rutaActual();
+  const links=Object.entries(RUTAS).filter(([k,v])=>v.roles.includes(S.perfil.rol)&&!(S.perfil.rol!=='trabajador'&&!S.trab&&(k==='marcar'||k==='historial')));
+  const nav=links.map(([k,v])=>`<a href="#${k}" class="${k===r?'on':''}">${v.t}</a>`).join('');
+  app.innerHTML=`<div class="top"><div class="logo">ELE3 <span>Personas</span></div><div><small>${esc(S.perfil.nombre||'')} · ${S.perfil.rol.replace('_',' ')}</small> <button class="btn sm sec" id="salir">Salir</button></div></div>
+  <div class="layout"><nav class="side">${nav}</nav><main>${inner}</main></div><nav class="bottom">${nav}</nav>`;
+  $('#salir').onclick=async()=>{await sb.auth.signOut();location.hash='';init()};
+}
+
+// ---------- LOGIN ----------
+async function pantallaLogin(){
+  const {data:hay}=await sb.rpc('hay_admin');
+  if(!hay){app.innerHTML=`<div class="login"><h1>ELE3 Personas</h1><div class="card"><b>Primer uso: crear administrador</b><label>Nombre</label><input id="bn"><label>Correo</label><input id="be" type="email"><label>Clave (mín. 6)</label><input id="bp" type="password"><br><br><button class="btn" id="bgo">Crear administrador</button></div></div>`;
+    $('#bgo').onclick=async()=>{try{$('#bgo').disabled=true;await fn({accion:'bootstrap',email:$('#be').value.trim(),password:$('#bp').value,nombre:$('#bn').value.trim()});const {error}=await sb.auth.signInWithPassword({email:$('#be').value.trim(),password:$('#bp').value});if(error)throw error;init()}catch(e){toast(e.message);$('#bgo').disabled=false}};return}
+  app.innerHTML=`<div class="login"><h1>ELE3 Personas</h1><div class="card"><label>RUT o correo</label><input id="lu" autocomplete="username" placeholder="12.345.678-9"><label>Clave</label><input id="lp" type="password" autocomplete="current-password"><br><br><button class="btn big" id="lgo">Ingresar</button></div><p class="mut center">Constructora L Tres SpA</p></div>`;
+  const go=async()=>{let u=$('#lu').value.trim();if(!u.includes('@'))u=rutEmail(u);$('#lgo').disabled=true;const {error}=await sb.auth.signInWithPassword({email:u,password:$('#lp').value});if(error){toast('RUT/correo o clave incorrectos');$('#lgo').disabled=false;return}init()};
+  $('#lgo').onclick=go;$('#lp').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+
+// ---------- INIT ----------
+async function init(){
+  const {data:{session}}=await sb.auth.getSession();S.session=session;
+  if(!session){S.perfil=null;return pantallaLogin()}
+  await cargarBase();
+  const {data:p}=await sb.from('perfiles').select('*').eq('user_id',session.user.id).maybeSingle();
+  if(!p){app.innerHTML=`<div class="login"><div class="card">Tu usuario no tiene perfil asignado. Avisa al administrador.<br><br><button class="btn" onclick="sb.auth.signOut().then(init)">Salir</button></div></div>`;return}
+  S.perfil=p;S.trab=null;
+  if(p.trabajador_id){const {data:t}=await sb.from('trabajadores').select('*').eq('id',p.trabajador_id).maybeSingle();S.trab=t}
+  render();
+}
+async function render(){
+  const r=rutaActual();
+  const f={marcar:vMarcar,historial:vHistorial,dashboard:vDashboard,asistencia:vAsistencia,ausencias:vAusencias,trabajadores:vTrabajadores,novedades:vNovedades,exportar:vExportar,centros:vCentros,usuarios:vUsuarios}[r];
+  shell('<p class="mut">Cargando…</p>');
+  try{await f()}catch(e){console.error(e);$('main').innerHTML=`<div class="card">Error: ${esc(e.message)}</div>`}
+}
+const M=()=>$('main');
+
+// ---------- MARCAR ----------
+async function vMarcar(){
+  if(!S.trab){M().innerHTML='<div class="card">Tu usuario no está vinculado a una ficha de trabajador.</div>';return}
+  const hoy=hoyYmd();
+  const {data:marcas}=await sb.from('marcaciones').select('*').eq('trabajador_id',S.trab.id).gte('ts',isoL(hoy,'00:00:00')).order('ts');
+  const ult=marcas?.at(-1);
+  const sig=!ult||ult.tipo==='salida'?['entrada']:ult.tipo==='entrada'||ult.tipo==='fin_colacion'?['salida','inicio_colacion']:['fin_colacion'];
+  const L={entrada:'Marcar entrada',salida:'Marcar salida',inicio_colacion:'Inicio colación',fin_colacion:'Fin colación'};
+  const cc=S.ccs.find(c=>c.id===S.trab.centro_costo_id);
+  M().innerHTML=`<h1>Hola, ${esc(S.trab.nombres.split(' ')[0])}</h1>
+  <div class="card gris center"><div class="clock" id="clk"></div><div class="mut">${esc(fmtD.format(new Date()))} · ${esc(cc?cc.nombre:'Sin centro de costo')}</div></div>
+  <div class="card"><div class="mut">Último movimiento de hoy</div><b>${ult?`${L[ult.tipo].replace('Marcar ','')} · ${hm(ult.ts)}${ult.dentro_radio===false?' <span class="tag warn">fuera de obra</span>':''}`:'Sin marcas'}</b></div>
+  ${sig.map((t,i)=>`<button class="btn big ${i?'sec':''}" style="margin-bottom:10px" data-t="${t}">${L[t]}</button>`).join('')}
+  <div id="mhoy">${(marcas||[]).map(m=>`<div class="mut">${hm(m.ts)} — ${L[m.tipo].replace('Marcar ','')}${m.dentro_radio===false?' (fuera de radio)':''}</div>`).join('')}</div>`;
+  const tick=()=>{const e=$('#clk');if(e)e.textContent=hm(new Date())};tick();setInterval(tick,1000);
+  M().querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>marcar(b.dataset.t,cc));
+}
+function distM(a,b,c,d){const R=6371000,toR=x=>x*Math.PI/180;const dLat=toR(c-a),dLng=toR(d-b);const s=Math.sin(dLat/2)**2+Math.cos(toR(a))*Math.cos(toR(c))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s))}
+function geo(){return new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),()=>res(null),{enableHighAccuracy:true,timeout:12000,maximumAge:0})})}
+async function marcar(tipo,cc){
+  M().querySelectorAll('[data-t]').forEach(b=>{b.disabled=true;b.textContent='Obteniendo ubicación…'});
+  const g=await geo();
+  let dentro=null;if(g&&cc&&cc.lat!=null)dentro=distM(g.lat,g.lng,cc.lat,cc.lng)<=cc.radio_metros;
+  const guardar=async obs=>{const {error}=await sb.from('marcaciones').insert({trabajador_id:S.trab.id,centro_costo_id:S.trab.centro_costo_id,tipo,lat:g?.lat,lng:g?.lng,dentro_radio:dentro,origen:'app',creado_por:S.session.user.id,observacion:obs||null});if(error)toast(error.message);else toast('Marca registrada '+hm(new Date()));render()};
+  if(dentro===false||!g){const m=modal(`<b>${!g?'No se pudo obtener tu ubicación':'Estás fuera del radio de la obra'}</b><p class="mut">Se registrará igual, pero debes indicar el motivo.</p><textarea id="obs" rows="3" placeholder="Ej: estoy en bodega / en reunión en oficina"></textarea><br><br><div class="row"><button class="btn" id="ok">Registrar igual</button><button class="btn sec" id="no">Cancelar</button></div>`);
+    m.querySelector('#ok').onclick=()=>{const o=m.querySelector('#obs').value.trim();if(!o)return toast('Indica el motivo');m.remove();guardar(o)};m.querySelector('#no').onclick=()=>{m.remove();render()};return}
+  guardar();
+}
+
+// ---------- HISTORIAL ----------
+async function vHistorial(){
+  if(!S.trab){M().innerHTML='<div class="card">Sin ficha de trabajador vinculada.</div>';return}
+  const p=periodoActual();const tabla=await tablaMes([S.trab],p);
+  M().innerHTML=`<h1>Mi historial · ${p}</h1>${tabla.html}`;
+}
+
+// ---------- utilidades mensuales ----------
+async function datosMes(trabIds,p){
+  const d=diasDelMes(p);const ini=isoL(p+'-01','00:00:00');const fin=isoL(p+'-'+String(d).padStart(2,'0'),'23:59:59');
+  const [m,a]=await Promise.all([
+    sb.from('marcaciones').select('*').in('trabajador_id',trabIds).gte('ts',ini).lte('ts',fin).order('ts'),
+    sb.from('ausencias').select('*').in('trabajador_id',trabIds).lte('fecha_desde',p+'-'+d).gte('fecha_hasta',p+'-01')]);
+  const marcas={},aus={};
+  (m.data||[]).forEach(x=>{const k=x.trabajador_id+'|'+ymd(x.ts);(marcas[k]=marcas[k]||[]).push(x)});
+  (a.data||[]).forEach(x=>{for(let i=1;i<=d;i++){const y=p+'-'+String(i).padStart(2,'0');if(y>=x.fecha_desde&&y<=x.fecha_hasta)aus[x.trabajador_id+'|'+y]=x}});
+  return {marcas,aus,dias:d};
+}
+function resumenTrab(t,p,D){
+  const r={dias:0,horas:0,extra:0,noTrab:0,aus:{},celdas:[]};
+  for(let i=1;i<=D.dias;i++){const y=p+'-'+String(i).padStart(2,'0');const k=t.id+'|'+y;const ms=D.marcas[k]||[];const au=D.aus[k];const j=jornadaDia(y);
+    if(ms.length){const c=calcDia(ms,y);r.dias++;r.horas+=c.horas;r.extra+=c.extra;r.noTrab+=c.noTrab;r.celdas.push({y,txt:h2(c.horas),cls:c.abierto?'warn':'',tip:`${ms.map(m=>hm(m.ts)+' '+m.tipo).join(', ')}`})}
+    else if(au){r.aus[au.tipo]=(r.aus[au.tipo]||0)+1;r.celdas.push({y,txt:AUS[au.tipo][0],cls:'mut',tip:AUS[au.tipo][1]})}
+    else if(j>0&&y<=hoyYmd()&&(!t.fecha_ingreso||y>=t.fecha_ingreso)&&(!t.fecha_termino||y<=t.fecha_termino)){r.noTrab+=j;r.celdas.push({y,txt:'F',cls:'err',tip:'Sin marcas'})}
+    else r.celdas.push({y,txt:'',cls:'',tip:''})}
+  return r;
+}
+async function tablaMes(trabs,p,editable=false){
+  const D=await datosMes(trabs.map(t=>t.id),p);
+  const hdr=Array.from({length:D.dias},(_,i)=>{const y=p+'-'+String(i+1).padStart(2,'0');const w=dow(y);return `<th class="center ${w===0||w===6?'mut':''}">${i+1}<br><span class="mini">${DIAS[w]}</span></th>`}).join('');
+  const filas=trabs.map(t=>{const r=resumenTrab(t,p,D);t._res=r;return `<tr><td><b>${esc(nombreT(t))}</b><br><span class="mini">${esc(t.cargo||'')} · CC ${esc(t.centros_costo?.codigo||'')}</span></td>${r.celdas.map(c=>`<td class="center ${editable?'cell-edit':''} ${c.cls?'tag '+c.cls:''}" data-t="${t.id}" data-y="${c.y}" title="${esc(c.tip)}">${c.txt}</td>`).join('')}<td class="right"><b>${r.dias}</b></td><td class="right">${h2(r.horas)}</td><td class="right">${h2(r.extra)}</td><td class="right">${h2(r.noTrab)}</td><td>${Object.entries(r.aus).map(([k,v])=>AUS[k][0]+v).join(' ')}</td></tr>`}).join('');
+  return {html:`<div class="tbl"><table><thead><tr><th>Trabajador</th>${hdr}<th>Días</th><th>Horas</th><th>HE</th><th>No trab.</th><th>Aus.</th></tr></thead><tbody>${filas}</tbody></table></div><p class="mini">L licencia · V vacaciones · P permiso con goce · S sin goce · F falta/sin marcas · A accidente. HE = horas sobre la jornada diaria (${S.par.horas_lun_jue} h L-J, ${S.par.horas_vie} h V). Colación descontada: ${S.par.colacion_min_default} min si no se marca.</p>`,D};
+}
+function selPeriodo(p){const ops=[];const [y,m]=p.split('-').map(Number);for(let i=0;i<14;i++){const d=new Date(y,m-1-i,1);const v=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;ops.push(`<option value="${v}">${v}</option>`)}return `<select id="per">${ops.join('')}</select>`}
+function filtroCC(){return `<select id="fcc"><option value="">Todos los centros</option>${S.ccs.map(c=>`<option value="${c.id}">${esc(c.codigo+' · '+c.nombre)}</option>`).join('')}</select>`}
+function trabsVisibles(){let t=S.trabs.filter(x=>x.activo);if(S.perfil.rol==='jefe_obra')t=t.filter(x=>x.centro_costo_id===S.perfil.centro_costo_id);return t}
+
+// ---------- DASHBOARD ----------
+async function vDashboard(){
+  await cargarTrabs();const trabs=trabsVisibles();const hoy=hoyYmd();
+  const D=await datosMes(trabs.map(t=>t.id),hoy.slice(0,7));
+  let pres=0,aus=0,sin=0;const porCC={};
+  const filas=trabs.map(t=>{const ms=D.marcas[t.id+'|'+hoy]||[];const au=D.aus[t.id+'|'+hoy];let est,cls;const ult=ms.at(-1);
+    if(ms.length){const c=calcDia(ms,hoy);est=c.abierto?`En obra desde ${hm(ms.find(m=>m.tipo==='entrada')?.ts)}`:`Salió · ${h2(c.horas)} h`;cls='ok';pres++}
+    else if(au){est=AUS[au.tipo][1];cls='mut';aus++}else{est=jornadaDia(hoy)>0?'Sin marcar':'Libre';cls=jornadaDia(hoy)>0?'err':'mut';if(jornadaDia(hoy)>0)sin++}
+    const k=t.centros_costo?.codigo||'?';porCC[k]=porCC[k]||{p:0,n:0};porCC[k].n++;if(ms.length)porCC[k].p++;
+    return `<tr><td><b>${esc(nombreT(t))}</b><br><span class="mini">${esc(t.cargo||'')}</span></td><td>${esc(k)}</td><td><span class="tag ${cls}">${est}</span>${ult?.dentro_radio===false?' <span class="tag warn">fuera de radio</span>':''}</td><td class="mini">${ms.map(m=>hm(m.ts)).join(' · ')}</td></tr>`}).join('');
+  M().innerHTML=`<h1>Hoy · ${esc(fmtD.format(new Date()))}</h1>
+  <div class="grid g4"><div class="kpi"><b>${trabs.length}</b><span>Dotación activa</span></div><div class="kpi"><b style="color:var(--ok)">${pres}</b><span>Presentes</span></div><div class="kpi"><b style="color:var(--err)">${sin}</b><span>Sin marcar</span></div><div class="kpi"><b>${aus}</b><span>Ausencias registradas</span></div></div>
+  <div class="grid g4" style="margin-top:12px">${Object.entries(porCC).sort().map(([k,v])=>`<div class="kpi"><b>${v.p}/${v.n}</b><span>CC ${esc(k)} · ${esc(S.ccs.find(c=>c.codigo===k)?.nombre||'')}</span></div>`).join('')}</div>
+  <h2>Detalle</h2><div class="tbl"><table><thead><tr><th>Trabajador</th><th>CC</th><th>Estado</th><th>Marcas</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+}
+
+// ---------- ASISTENCIA MENSUAL ----------
+async function vAsistencia(){
+  await cargarTrabs();
+  M().innerHTML=`<h1>Asistencia mensual</h1><div class="row"><div>${selPeriodo(periodoActual())}</div><div>${S.perfil.rol==='admin'?filtroCC():''}</div></div><div id="tab" style="margin-top:12px"></div>`;
+  const draw=async()=>{let t=trabsVisibles();const cc=$('#fcc')?.value;if(cc)t=t.filter(x=>x.centro_costo_id===cc);$('#tab').innerHTML='<p class="mut">Calculando…</p>';const r=await tablaMes(t,$('#per').value,true);$('#tab').innerHTML=r.html;
+    $('#tab').querySelectorAll('.cell-edit').forEach(c=>c.onclick=()=>editarDia(c.dataset.t,c.dataset.y,draw))};
+  $('#per').onchange=draw;if($('#fcc'))$('#fcc').onchange=draw;draw();
+}
+async function editarDia(tid,y,cb){
+  const t=S.trabs.find(x=>x.id===tid);
+  const {data:ms}=await sb.from('marcaciones').select('*').eq('trabajador_id',tid).gte('ts',isoL(y,'00:00:00')).lte('ts',isoL(y,'23:59:59')).order('ts');
+  const L={entrada:'Entrada',salida:'Salida',inicio_colacion:'Inicio colación',fin_colacion:'Fin colación'};
+  const m=modal(`<h2 style="margin-top:0">${esc(nombreT(t))} · ${y}</h2>
+  <table><thead><tr><th>Hora</th><th>Tipo</th><th>Origen</th><th></th></tr></thead><tbody>${(ms||[]).map(x=>`<tr><td>${hm(x.ts)}</td><td>${L[x.tipo]}</td><td class="mini">${x.origen}${x.dentro_radio===false?' · fuera radio':''}${x.observacion?' · '+esc(x.observacion):''}</td><td><button class="btn sm danger" data-del="${x.id}">Borrar</button></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Sin marcas</td></tr>'}</tbody></table>
+  <h2>Agregar marca manual</h2><div class="row"><div><label>Hora</label><input type="time" id="eh"></div><div><label>Tipo</label><select id="et">${Object.entries(L).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div></div><label>Observación</label><input id="eo" placeholder="Motivo de la corrección"><br><br><div class="row"><button class="btn" id="eadd">Agregar</button><button class="btn sec" id="ecl">Cerrar</button></div>`);
+  m.querySelector('#ecl').onclick=()=>{m.remove();cb()};
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar esta marca?'))return;await sb.from('marcaciones').delete().eq('id',b.dataset.del);m.remove();editarDia(tid,y,cb)});
+  m.querySelector('#eadd').onclick=async()=>{const h=m.querySelector('#eh').value;if(!h)return toast('Indica la hora');const ts=isoL(y,h+':00');const {error}=await sb.from('marcaciones').insert({trabajador_id:tid,centro_costo_id:t.centro_costo_id,tipo:m.querySelector('#et').value,ts,origen:'manual',creado_por:S.session.user.id,observacion:m.querySelector('#eo').value||null,editado_por:S.session.user.id,editado_at:new Date().toISOString()});if(error)return toast(error.message);m.remove();editarDia(tid,y,cb)};
+}
+
+// ---------- AUSENCIAS ----------
+async function vAusencias(){
+  await cargarTrabs();const trabs=trabsVisibles();
+  const {data:aus}=await sb.from('ausencias').select('*').in('trabajador_id',trabs.map(t=>t.id)).order('fecha_desde',{ascending:false}).limit(300);
+  const opT=trabs.map(t=>`<option value="${t.id}">${esc(nombreT(t))}</option>`).join('');
+  M().innerHTML=`<h1>Ausencias</h1><div class="card"><div class="row"><div><label>Trabajador</label><select id="at">${opT}</select></div><div><label>Tipo</label><select id="ay">${Object.entries(AUS).map(([k,v])=>`<option value="${k}">${v[1]}</option>`).join('')}</select></div><div><label>Desde</label><input type="date" id="ad"></div><div><label>Hasta</label><input type="date" id="ah"></div></div><div class="row"><div><label>Documento (licencia, certificado)</label><input type="file" id="af"></div><div><label>Observación</label><input id="ao"></div><div class="auto"><label>&nbsp;</label><button class="btn" id="ago">Registrar</button></div></div></div>
+  <div class="tbl"><table><thead><tr><th>Trabajador</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Doc.</th><th>Obs.</th><th></th></tr></thead><tbody>${(aus||[]).map(a=>{const t=trabs.find(x=>x.id===a.trabajador_id);const d=(new Date(a.fecha_hasta)-new Date(a.fecha_desde))/864e5+1;return `<tr><td>${esc(t?nombreT(t):'?')}</td><td>${AUS[a.tipo][1]}</td><td>${a.fecha_desde}</td><td>${a.fecha_hasta}</td><td>${d}</td><td>${a.documento_url?`<a href="#" data-doc="${esc(a.documento_url)}">ver</a>`:''}</td><td class="mini">${esc(a.observacion||'')}</td><td><button class="btn sm danger" data-del="${a.id}">Borrar</button></td></tr>`}).join('')}</tbody></table></div>`;
+  $('#ago').onclick=async()=>{const d=$('#ad').value,h=$('#ah').value||d;if(!d)return toast('Indica la fecha');let url=null;const f=$('#af').files[0];
+    if(f){const path=`${$('#at').value}/${Date.now()}_${f.name.replace(/[^\w.\-]/g,'_')}`;const {error}=await sb.storage.from('licencias').upload(path,f);if(error)return toast('Error subiendo archivo: '+error.message);url=path}
+    const {error}=await sb.from('ausencias').insert({trabajador_id:$('#at').value,tipo:$('#ay').value,fecha_desde:d,fecha_hasta:h,documento_url:url,observacion:$('#ao').value||null,creado_por:S.session.user.id});if(error)return toast(error.message);toast('Ausencia registrada');render()};
+  M().querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar?'))return;await sb.from('ausencias').delete().eq('id',b.dataset.del);render()});
+  M().querySelectorAll('[data-doc]').forEach(a=>a.onclick=async e=>{e.preventDefault();const {data}=await sb.storage.from('licencias').createSignedUrl(a.dataset.doc,300);if(data)window.open(data.signedUrl)});
+}
+
+// ---------- TRABAJADORES ----------
+async function vTrabajadores(){
+  await cargarTrabs();
+  M().innerHTML=`<h1>Trabajadores</h1><div class="row"><div>${filtroCC()}</div><div><select id="fact"><option value="1">Activos</option><option value="0">Inactivos</option><option value="">Todos</option></select></div><div class="auto"><button class="btn" id="tnew">Nuevo</button></div><div class="auto"><button class="btn sec" id="timp">Importar Excel/CSV</button></div><div class="auto"><button class="btn sec" id="tplant">Plantilla</button></div></div><div id="tl" style="margin-top:12px"></div>`;
+  const draw=()=>{let t=S.trabs;const cc=$('#fcc').value,ac=$('#fact').value;if(cc)t=t.filter(x=>x.centro_costo_id===cc);if(ac!=='')t=t.filter(x=>x.activo===(ac==='1'));
+    $('#tl').innerHTML=`<p class="mut">${t.length} trabajadores</p><div class="tbl"><table><thead><tr><th>RUT</th><th>Nombre</th><th>Cargo</th><th>CC</th><th>Hrs/sem</th><th>Contrato</th><th>Ingreso</th><th>Acceso</th><th></th></tr></thead><tbody>${t.map(x=>`<tr><td>${esc(x.rut)}</td><td><b>${esc(nombreT(x))}</b></td><td>${esc(x.cargo||'')}</td><td>${esc(x.centros_costo?.codigo||'')}</td><td>${x.horas_semanales}</td><td>${esc(x.tipo_contrato||'')}</td><td>${x.fecha_ingreso||''}</td><td>${x.user_id?'<span class="tag ok">sí</span>':'<span class="tag mut">no</span>'}</td><td><button class="btn sm sec" data-ed="${x.id}">Editar</button></td></tr>`).join('')}</tbody></table></div>`;
+    $('#tl').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>formTrab(S.trabs.find(x=>x.id===b.dataset.ed)))};
+  $('#fcc').onchange=draw;$('#fact').onchange=draw;draw();
+  $('#tnew').onclick=()=>formTrab(null);
+  $('#tplant').onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([['RUT','AP PATERNO','AP MATERNO','NOMBRES','CARGO','CENTRO COSTO','HORAS SEMANALES','FECHA INGRESO','TIPO CONTRATO'],['12.345.678-9','Pérez','Soto','Juan Andrés','Jornal','34',42,'2026-01-15','obra_faena']]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Trabajadores');XLSX.writeFile(wb,'PLANTILLA_TRABAJADORES_ELE3.xlsx')};
+  $('#timp').onclick=()=>{const m=modal(`<h2 style="margin-top:0">Importar trabajadores</h2><p class="mut">Columnas: RUT, AP PATERNO, AP MATERNO, NOMBRES, CARGO, CENTRO COSTO (código), HORAS SEMANALES, FECHA INGRESO (opcional), TIPO CONTRATO (opcional). Si el RUT ya existe, se actualiza.</p><input type="file" id="if" accept=".xlsx,.xls,.csv"><div id="ir" style="margin-top:10px"></div>`);
+    m.querySelector('#if').onchange=async e=>{const f=e.target.files[0];const buf=await f.arrayBuffer();const wb=XLSX.read(buf);const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      const norm=o=>{const r={};for(const k in o)r[k.toString().trim().toUpperCase().replace(/\s+/g,' ')]=o[k];return r};
+      let ok=0,err=[];for(const raw of rows){const r=norm(raw);const rut=rutFmt(r['RUT']);if(!rut)continue;if(!rutValido(rut)){err.push(rut+': RUT inválido');continue}
+        const cc=S.ccs.find(c=>c.codigo===String(r['CENTRO COSTO']).trim());
+        const rec={rut,apellido_paterno:String(r['AP PATERNO']).trim(),apellido_materno:String(r['AP MATERNO']||'').trim(),nombres:String(r['NOMBRES']).trim(),cargo:String(r['CARGO']||'').trim(),centro_costo_id:cc?cc.id:null,horas_semanales:+r['HORAS SEMANALES']||42,activo:true};
+        if(r['FECHA INGRESO'])rec.fecha_ingreso=String(r['FECHA INGRESO']).slice(0,10);if(r['TIPO CONTRATO'])rec.tipo_contrato=r['TIPO CONTRATO'];
+        const {error}=await sb.from('trabajadores').upsert(rec,{onConflict:'rut'});if(error)err.push(rut+': '+error.message);else ok++}
+      m.querySelector('#ir').innerHTML=`<p><b>${ok} importados.</b></p>${err.length?`<p class="mut">Errores:<br>${err.map(esc).join('<br>')}</p>`:''}<button class="btn" id="icl">Cerrar</button>`;m.querySelector('#icl').onclick=()=>{m.remove();render()}}};
+}
+function formTrab(t){
+  const v=k=>esc(t?.[k]??'');
+  const m=modal(`<h2 style="margin-top:0">${t?'Editar':'Nuevo'} trabajador</h2>
+  <div class="row"><div><label>RUT</label><input id="f_rut" value="${v('rut')}" ${t?'disabled':''}></div><div><label>Nombres</label><input id="f_nom" value="${v('nombres')}"></div></div>
+  <div class="row"><div><label>Apellido paterno</label><input id="f_ap" value="${v('apellido_paterno')}"></div><div><label>Apellido materno</label><input id="f_am" value="${v('apellido_materno')}"></div></div>
+  <div class="row"><div><label>Cargo</label><input id="f_car" value="${v('cargo')}"></div><div><label>Centro de costo</label><select id="f_cc">${S.ccs.map(c=>`<option value="${c.id}" ${t?.centro_costo_id===c.id?'selected':''}>${esc(c.codigo+' · '+c.nombre)}</option>`).join('')}</select></div></div>
+  <div class="row"><div><label>Horas semanales</label><input id="f_hs" type="number" value="${t?.horas_semanales??42}"></div><div><label>Tipo contrato</label><select id="f_tc">${['indefinido','plazo_fijo','obra_faena'].map(x=>`<option ${t?.tipo_contrato===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+  <div class="row"><div><label>Fecha ingreso</label><input id="f_fi" type="date" value="${v('fecha_ingreso')}"></div><div><label>Fecha término</label><input id="f_ft" type="date" value="${v('fecha_termino')}"></div></div>
+  <label><input type="checkbox" id="f_act" ${t?.activo!==false?'checked':''} style="width:auto"> Activo</label>
+  ${t?`<h2>Acceso a la app</h2>${t.user_id?`<p class="mut">Tiene acceso. Ingresa con su RUT.</p><div class="row"><div><input id="f_np" placeholder="Nueva clave (mín. 6)"></div><div class="auto"><button class="btn sec" id="f_pw">Cambiar clave</button></div><div class="auto"><button class="btn sec danger" id="f_rm">Quitar acceso</button></div></div>`:`<div class="row"><div><input id="f_np" placeholder="Clave inicial (mín. 6)"></div><div class="auto"><button class="btn sec" id="f_mk">Crear acceso (ingresa con RUT)</button></div></div>`}`:''}
+  <br><div class="row"><button class="btn" id="f_ok">Guardar</button><button class="btn sec" id="f_cl">Cancelar</button></div>`);
+  m.querySelector('#f_cl').onclick=()=>m.remove();
+  m.querySelector('#f_ok').onclick=async()=>{const rut=rutFmt(m.querySelector('#f_rut').value);if(!t&&!rutValido(rut))return toast('RUT inválido');
+    const rec={nombres:m.querySelector('#f_nom').value.trim(),apellido_paterno:m.querySelector('#f_ap').value.trim(),apellido_materno:m.querySelector('#f_am').value.trim(),cargo:m.querySelector('#f_car').value.trim(),centro_costo_id:m.querySelector('#f_cc').value,horas_semanales:+m.querySelector('#f_hs').value||42,tipo_contrato:m.querySelector('#f_tc').value,fecha_ingreso:m.querySelector('#f_fi').value||null,fecha_termino:m.querySelector('#f_ft').value||null,activo:m.querySelector('#f_act').checked};
+    if(!rec.nombres||!rec.apellido_paterno)return toast('Nombre y apellido son obligatorios');
+    const q=t?sb.from('trabajadores').update(rec).eq('id',t.id):sb.from('trabajadores').insert({...rec,rut});const {error}=await q;if(error)return toast(error.message);m.remove();render()};
+  const mk=m.querySelector('#f_mk');if(mk)mk.onclick=async()=>{try{await fn({accion:'crear',rol:'trabajador',rut:t.rut,password:m.querySelector('#f_np').value,nombre:nombreT(t),trabajador_id:t.id,centro_costo_id:t.centro_costo_id});toast('Acceso creado');m.remove();render()}catch(e){toast(e.message)}};
+  const pw=m.querySelector('#f_pw');if(pw)pw.onclick=async()=>{try{await fn({accion:'clave',user_id:t.user_id,password:m.querySelector('#f_np').value});toast('Clave cambiada')}catch(e){toast(e.message)}};
+  const rm=m.querySelector('#f_rm');if(rm)rm.onclick=async()=>{if(!confirm('¿Quitar acceso?'))return;try{await fn({accion:'eliminar',user_id:t.user_id});m.remove();render()}catch(e){toast(e.message)}};
+}
+
+// ---------- NOVEDADES ----------
+const NOV=[['horas_extra_50','HE 50%',1],['horas_extra_100','HE 100%',1],['bono_produccion','Bono prod.',0],['viaticos','Viáticos',0],['colacion','Colación',0],['movilizacion','Movilización',0],['desgaste_herramienta','Desg. herr.',0],['anticipo','Anticipo',0],['descuento_horas','Dcto. horas',0]];
+async function vNovedades(){
+  await cargarTrabs();
+  M().innerHTML=`<h1>Novedades del mes</h1><p class="mut">Haberes y descuentos variables que se informan a contabilidad. Se guardan al salir de cada celda.</p><div class="row"><div>${selPeriodo(periodoActual())}</div><div>${filtroCC()}</div><div class="auto"><button class="btn sec" id="nhe">Traer HE 50% desde asistencia</button></div></div><div id="nt" style="margin-top:12px"></div>`;
+  const draw=async()=>{const p=$('#per').value;let t=trabsVisibles();const cc=$('#fcc').value;if(cc)t=t.filter(x=>x.centro_costo_id===cc);
+    const {data}=await sb.from('novedades_mes').select('*').eq('periodo',p);const by={};(data||[]).forEach(n=>by[n.trabajador_id]=n);
+    $('#nt').innerHTML=`<div class="tbl"><table><thead><tr><th>Trabajador</th>${NOV.map(n=>`<th>${n[1]}</th>`).join('')}<th>Obs.</th></tr></thead><tbody>${t.map(x=>{const n=by[x.id]||{};return `<tr data-t="${x.id}"><td><b>${esc(nombreT(x))}</b><br><span class="mini">CC ${esc(x.centros_costo?.codigo||'')}</span></td>${NOV.map(k=>`<td><input data-k="${k[0]}" type="number" step="${k[2]?'0.5':'1'}" value="${n[k[0]]??0}" style="width:90px;padding:4px 6px"></td>`).join('')}<td><input data-k="observacion" value="${esc(n.observacion||'')}" style="width:160px;padding:4px 6px"></td></tr>`}).join('')}</tbody></table></div>`;
+    $('#nt').querySelectorAll('input').forEach(i=>i.onchange=async()=>{const tr=i.closest('tr');const rec={trabajador_id:tr.dataset.t,periodo:p,updated_at:new Date().toISOString()};tr.querySelectorAll('input').forEach(x=>rec[x.dataset.k]=x.dataset.k==='observacion'?x.value:+x.value||0);const {error}=await sb.from('novedades_mes').upsert(rec,{onConflict:'trabajador_id,periodo'});if(error)toast(error.message);else i.style.background='#E3F4E9'})};
+  $('#per').onchange=draw;$('#fcc').onchange=draw;draw();
+  $('#nhe').onclick=async()=>{const p=$('#per').value;const t=trabsVisibles();const D=await datosMes(t.map(x=>x.id),p);let n=0;for(const x of t){const r=resumenTrab(x,p,D);const {data:ex}=await sb.from('novedades_mes').select('id').eq('trabajador_id',x.id).eq('periodo',p).maybeSingle();await sb.from('novedades_mes').upsert({trabajador_id:x.id,periodo:p,horas_extra_50:Math.round(r.extra*2)/2,updated_at:new Date().toISOString()},{onConflict:'trabajador_id,periodo'});n++}toast(`HE actualizadas para ${n} trabajadores`);draw()};
+}
+
+// ---------- EXPORTAR ----------
+async function vExportar(){
+  await cargarTrabs();
+  M().innerHTML=`<h1>Exportar a contabilidad</h1><div class="card"><p>Genera el Excel del período con una fila por trabajador: días trabajados, horas no trabajadas, horas extra, haberes variables, descuentos y ausencias por tipo. Es el archivo que se envía a BBSC para calcular las remuneraciones.</p><div class="row"><div>${selPeriodo(periodoActual())}</div><div class="auto"><button class="btn" id="xgo">Generar Excel</button></div></div></div><div id="xr"></div>`;
+  $('#xgo').onclick=async()=>{const p=$('#per').value;$('#xr').innerHTML='<p class="mut">Calculando…</p>';
+    const t=S.trabs.filter(x=>x.activo||(x.fecha_termino&&x.fecha_termino>=p+'-01'));const D=await datosMes(t.map(x=>x.id),p);
+    const {data:nov}=await sb.from('novedades_mes').select('*').eq('periodo',p);const by={};(nov||[]).forEach(n=>by[n.trabajador_id]=n);
+    const hdr=['RUT','APELLIDO PATERNO','APELLIDO MATERNO','NOMBRES','CARGO','CENTRO COSTO','HORAS SEMANALES','DIAS TRABAJADOS','HORAS TRABAJADAS','HORAS NO TRABAJADAS','HORAS EXTRA 50%','HORAS EXTRA 100%','BONO PRODUCCION','VIATICOS','COLACION','MOVILIZACION','DESGASTE HERRAMIENTA','ANTICIPO','DESCUENTO POR HORAS','DIAS LICENCIA','DIAS VACACIONES','DIAS PERMISO CON GOCE','DIAS PERMISO SIN GOCE','DIAS INASISTENCIA','DIAS ACCIDENTE','OBSERVACION'];
+    const rows=t.map(x=>{const r=resumenTrab(x,p,D);const n=by[x.id]||{};return [x.rut,x.apellido_paterno,x.apellido_materno||'',x.nombres,x.cargo||'',x.centros_costo?.codigo||'',x.horas_semanales,r.dias,Math.round(r.horas*100)/100,Math.round(r.noTrab*100)/100,n.horas_extra_50??Math.round(r.extra*2)/2,n.horas_extra_100||0,n.bono_produccion||0,n.viaticos||0,n.colacion||0,n.movilizacion||0,n.desgaste_herramienta||0,n.anticipo||0,n.descuento_horas||0,r.aus.licencia_medica||0,r.aus.vacaciones||0,r.aus.permiso_con_goce||0,r.aus.permiso_sin_goce||0,r.aus.inasistencia||0,r.aus.accidente||0,n.observacion||'']});
+    const ws=XLSX.utils.aoa_to_sheet([hdr,...rows]);ws['!cols']=hdr.map(h=>({wch:Math.max(12,h.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Asistencia');
+    XLSX.writeFile(wb,`ASISTENCIA_${p}_CONSTRUCTORA_L_TRES.xlsx`);$('#xr').innerHTML=`<p class="tag ok">Archivo generado: ${rows.length} trabajadores</p>`};
+}
+
+// ---------- CENTROS DE COSTO ----------
+async function vCentros(){
+  M().innerHTML=`<h1>Centros de costo</h1><p class="mut">Las coordenadas y el radio definen la zona de marcación válida de cada obra. Usa "Usar mi ubicación" parado en la obra.</p><div class="tbl"><table><thead><tr><th>Código</th><th>Nombre</th><th>Dirección</th><th>Lat</th><th>Lng</th><th>Radio m</th><th>Activo</th><th></th></tr></thead><tbody>${S.ccs.map(c=>`<tr data-id="${c.id}"><td><input value="${esc(c.codigo)}" data-k="codigo" style="width:70px"></td><td><input value="${esc(c.nombre)}" data-k="nombre"></td><td><input value="${esc(c.direccion||'')}" data-k="direccion"></td><td><input value="${c.lat??''}" data-k="lat" style="width:110px"></td><td><input value="${c.lng??''}" data-k="lng" style="width:110px"></td><td><input value="${c.radio_metros}" data-k="radio_metros" type="number" style="width:80px"></td><td><input type="checkbox" ${c.activo?'checked':''} data-k="activo" style="width:auto"></td><td><button class="btn sm sec" data-geo>Usar mi ubicación</button> <button class="btn sm" data-save>Guardar</button></td></tr>`).join('')}</tbody></table></div>
+  <h2>Nuevo centro de costo</h2><div class="row"><div><label>Código</label><input id="c_cod"></div><div><label>Nombre</label><input id="c_nom"></div><div><label>Dirección</label><input id="c_dir"></div><div class="auto"><label>&nbsp;</label><button class="btn" id="c_add">Agregar</button></div></div>
+  <h2>Parámetros de jornada</h2><div class="row">${Object.entries(S.par).map(([k,v])=>`<div><label>${k}</label><input data-par="${k}" value="${esc(v)}"></div>`).join('')}<div class="auto"><label>&nbsp;</label><button class="btn" id="p_save">Guardar parámetros</button></div></div>`;
+  M().querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr');const rec={};tr.querySelectorAll('[data-k]').forEach(i=>rec[i.dataset.k]=i.type==='checkbox'?i.checked:(i.dataset.k==='lat'||i.dataset.k==='lng')?(i.value===''?null:+i.value):i.dataset.k==='radio_metros'?+i.value:i.value);const {error}=await sb.from('centros_costo').update(rec).eq('id',tr.dataset.id);if(error)toast(error.message);else{toast('Guardado');await cargarBase()}});
+  M().querySelectorAll('[data-geo]').forEach(b=>b.onclick=async()=>{const g=await geo();if(!g)return toast('No se pudo obtener ubicación');const tr=b.closest('tr');tr.querySelector('[data-k=lat]').value=g.lat.toFixed(6);tr.querySelector('[data-k=lng]').value=g.lng.toFixed(6)});
+  $('#c_add').onclick=async()=>{const {error}=await sb.from('centros_costo').insert({codigo:$('#c_cod').value.trim(),nombre:$('#c_nom').value.trim(),direccion:$('#c_dir').value.trim()});if(error)return toast(error.message);await cargarBase();render()};
+  $('#p_save').onclick=async()=>{for(const i of M().querySelectorAll('[data-par]')){await sb.from('parametros').upsert({clave:i.dataset.par,valor:i.value})}await cargarBase();toast('Parámetros guardados')};
+}
+
+// ---------- USUARIOS ----------
+async function vUsuarios(){
+  await cargarTrabs();const {usuarios}=await fn({accion:'listar'});
+  M().innerHTML=`<h1>Usuarios y accesos</h1><p class="mut">Los trabajadores se crean desde su ficha (Trabajadores → Editar → Crear acceso). Aquí se crean administradores y jefes de obra, y se cambian roles.</p>
+  <div class="card"><div class="row"><div><label>Nombre</label><input id="u_n"></div><div><label>Correo</label><input id="u_e" type="email"></div><div><label>Rol</label><select id="u_r"><option value="admin">admin</option><option value="jefe_obra">jefe_obra</option></select></div><div><label>Centro de costo (jefe de obra)</label><select id="u_c"><option value="">—</option>${S.ccs.map(c=>`<option value="${c.id}">${esc(c.codigo+' · '+c.nombre)}</option>`).join('')}</select></div><div><label>Clave inicial</label><input id="u_p"></div><div class="auto"><label>&nbsp;</label><button class="btn" id="u_go">Crear</button></div></div></div>
+  <div class="tbl"><table><thead><tr><th>Nombre</th><th>Correo / RUT</th><th>Rol</th><th>Centro</th><th></th></tr></thead><tbody>${usuarios.map(u=>`<tr><td>${esc(u.nombre||'')}</td><td class="mini">${esc(u.email||'')}</td><td><select data-rol="${u.user_id}" style="width:auto"><option ${u.rol==='admin'?'selected':''}>admin</option><option ${u.rol==='jefe_obra'?'selected':''}>jefe_obra</option><option ${u.rol==='trabajador'?'selected':''}>trabajador</option></select></td><td><select data-cc="${u.user_id}" style="width:auto"><option value="">—</option>${S.ccs.map(c=>`<option value="${c.id}" ${u.centro_costo_id===c.id?'selected':''}>${esc(c.codigo)}</option>`).join('')}</select></td><td><button class="btn sm sec" data-up="${u.user_id}">Guardar</button> <button class="btn sm sec" data-pw="${u.user_id}">Clave</button> ${u.user_id!==S.session.user.id?`<button class="btn sm danger" data-del="${u.user_id}">Eliminar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#u_go').onclick=async()=>{try{await fn({accion:'crear',rol:$('#u_r').value,email:$('#u_e').value.trim(),password:$('#u_p').value,nombre:$('#u_n').value.trim(),centro_costo_id:$('#u_c').value||null});toast('Usuario creado');render()}catch(e){toast(e.message)}};
+  M().querySelectorAll('[data-up]').forEach(b=>b.onclick=async()=>{const id=b.dataset.up;try{await fn({accion:'rol',user_id:id,rol:M().querySelector(`[data-rol="${id}"]`).value,centro_costo_id:M().querySelector(`[data-cc="${id}"]`).value||null});toast('Guardado')}catch(e){toast(e.message)}});
+  M().querySelectorAll('[data-pw]').forEach(b=>b.onclick=async()=>{const p=prompt('Nueva clave (mín. 6):');if(!p)return;try{await fn({accion:'clave',user_id:b.dataset.pw,password:p});toast('Clave cambiada')}catch(e){toast(e.message)}});
+  M().querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar usuario?'))return;try{await fn({accion:'eliminar',user_id:b.dataset.del});render()}catch(e){toast(e.message)}});
+}
+
+init();
+</script>
+</body>
+</html>
