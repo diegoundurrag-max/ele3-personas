@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ELE3 Personas</title>
+<meta name="theme-color" content="#0E2841">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -11,7 +14,7 @@
 <style>
 :root{--navy:#0E2841;--azul:#1C75BC;--gris:#F3F5F8;--borde:#DDE3EA;--txt:#1A1F29;--mut:#6B7483;--ok:#1E8E4A;--warn:#C98A00;--err:#C0392B}
 *{box-sizing:border-box}
-html,body{margin:0;background:#fff;color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:15px}
+html,body{margin:0;background:#fff;color:var(--txt);font-family:Aptos,Inter,system-ui,sans-serif;font-size:15px}
 a{color:var(--azul)}
 button,input,select,textarea{font:inherit}
 .btn{background:var(--azul);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer}
@@ -26,9 +29,11 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px;font-weigh
 .card.gris{background:var(--gris);border-color:transparent}
 h1{font-size:20px;margin:0 0 14px;color:var(--navy)}
 h2{font-size:16px;margin:16px 0 8px;color:var(--navy)}
-.top{background:var(--navy);color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
-.top .logo{font-weight:700;letter-spacing:.5px}
-.top .logo span{color:#8CC4F0}
+.top{background:var(--navy);color:#fff;padding:10px 18px;border-bottom:3px solid var(--azul);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.top .logo{display:flex;align-items:center;gap:12px}
+.top .logo img{height:30px;width:auto;display:block}
+.top .logo span{font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#8CC4F0;border-left:1px solid rgba(255,255,255,.3);padding-left:12px}
+.top small{color:#C9D6E3}
 .top small{opacity:.8}
 .layout{display:flex;min-height:calc(100vh - 48px)}
 nav.side{width:220px;background:var(--gris);padding:14px 10px;flex-shrink:0}
@@ -58,6 +63,10 @@ th{background:var(--gris);color:var(--navy);font-weight:600;position:sticky;top:
 .modal .card{width:100%;max-width:560px;max-height:92vh;overflow:auto;margin:0}
 .clock{font-size:44px;font-weight:700;color:var(--navy);text-align:center;letter-spacing:1px}
 .login{max-width:400px;margin:40px auto;padding:0 16px}
+.login .brand{background:var(--navy);border-radius:12px 12px 0 0;padding:28px 20px 22px;text-align:center;border-bottom:3px solid var(--azul)}
+.login .brand img{height:52px;width:auto}
+.login .brand div{color:#8CC4F0;font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-top:10px;font-weight:600}
+.login .card{border-radius:0 0 12px 12px;margin-top:0;box-shadow:0 8px 24px rgba(14,40,65,.08)}
 .cell-edit{cursor:pointer}
 .cell-edit:hover{background:#EAF3FB}
 .mini{font-size:11px;color:var(--mut)}
@@ -158,7 +167,7 @@ function shell(inner){
   const r=rutaActual();
   const links=Object.entries(RUTAS).filter(([k,v])=>v.roles.includes(S.perfil.rol)&&!(S.perfil.rol!=='trabajador'&&!S.trab&&(k==='marcar'||k==='historial')));
   const nav=links.map(([k,v])=>`<a href="#${k}" class="${k===r?'on':''}">${v.t}</a>`).join('');
-  app.innerHTML=`<div class="top"><div class="logo">ELE3 <span>Personas</span></div><div><small>${esc(S.perfil.nombre||'')} · ${S.perfil.rol.replace('_',' ')}</small> <button class="btn sm sec" id="salir">Salir</button></div></div>
+  app.innerHTML=`<div class="top"><div class="logo"><img src="assets/logo-ele3-blanco-h.png" alt="ELE3"><span>Personas</span></div><div><small>${esc(S.perfil.nombre||'')} · ${S.perfil.rol.replace('_',' ')}</small> <button class="btn sm sec" id="salir">Salir</button></div></div>
   <div class="layout"><nav class="side">${nav}</nav><main>${inner}</main></div><nav class="bottom">${nav}</nav>`;
   $('#salir').onclick=async()=>{await sb.auth.signOut();location.hash='';init()};
 }
@@ -166,9 +175,9 @@ function shell(inner){
 // ---------- LOGIN ----------
 async function pantallaLogin(){
   const {data:hay}=await sb.rpc('hay_admin');
-  if(!hay){app.innerHTML=`<div class="login"><h1>ELE3 Personas</h1><div class="card"><b>Primer uso: crear administrador</b><label>Nombre</label><input id="bn"><label>Correo</label><input id="be" type="email"><label>Clave (mín. 6)</label><input id="bp" type="password"><br><br><button class="btn" id="bgo">Crear administrador</button></div></div>`;
+  if(!hay){app.innerHTML=`<div class="login"><div class="brand"><img src="assets/logo-ele3-blanco-h.png" alt="ELE3"><div>Personas</div></div><div class="card"><b>Primer uso: crear administrador</b><label>Nombre</label><input id="bn"><label>Correo</label><input id="be" type="email"><label>Clave (mín. 6)</label><input id="bp" type="password"><br><br><button class="btn" id="bgo">Crear administrador</button></div></div>`;
     $('#bgo').onclick=async()=>{try{$('#bgo').disabled=true;await fn({accion:'bootstrap',email:$('#be').value.trim(),password:$('#bp').value,nombre:$('#bn').value.trim()});const {error}=await sb.auth.signInWithPassword({email:$('#be').value.trim(),password:$('#bp').value});if(error)throw error;init()}catch(e){toast(e.message);$('#bgo').disabled=false}};return}
-  app.innerHTML=`<div class="login"><h1>ELE3 Personas</h1><div class="card"><label>RUT o correo</label><input id="lu" autocomplete="username" placeholder="12.345.678-9"><label>Clave</label><input id="lp" type="password" autocomplete="current-password"><br><br><button class="btn big" id="lgo">Ingresar</button></div><p class="mut center">Constructora L Tres SpA</p></div>`;
+  app.innerHTML=`<div class="login"><div class="brand"><img src="assets/logo-ele3-blanco-h.png" alt="ELE3"><div>Personas</div></div><div class="card"><label>RUT o correo</label><input id="lu" autocomplete="username" placeholder="12.345.678-9"><label>Clave</label><input id="lp" type="password" autocomplete="current-password"><br><br><button class="btn big" id="lgo">Ingresar</button></div><p class="mut center">Constructora L Tres SpA</p></div>`;
   const go=async()=>{let u=$('#lu').value.trim();if(!u.includes('@'))u=rutEmail(u);$('#lgo').disabled=true;const {error}=await sb.auth.signInWithPassword({email:u,password:$('#lp').value});if(error){toast('RUT/correo o clave incorrectos');$('#lgo').disabled=false;return}init()};
   $('#lgo').onclick=go;$('#lp').onkeydown=e=>{if(e.key==='Enter')go()};
 }
